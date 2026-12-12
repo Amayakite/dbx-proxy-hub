@@ -7,15 +7,15 @@
 在使用 Linux x64 或 arm64 的 Docker 主机上准备 Git、GitHub CLI、Python 3.9+、OpenSSL 和带 `--wait` 的 Docker Compose。MCP 和 CLI 使用官方 glibc 平台包。
 
 ```sh
-git clone --branch v0.1.0 https://github.com/Amayakite/dbx-proxy-hub.git proxy-hub-lab
+git clone --branch v0.2.0 https://github.com/Amayakite/dbx-proxy-hub.git proxy-hub-lab
 cd proxy-hub-lab
 case "$(uname -m)" in
   x86_64) arch=x64 ;;
   aarch64|arm64) arch=arm64 ;;
   *) exit 1 ;;
 esac
-pkg="io.github.amayakite.proxy-hub-0.1.0-linux-$arch.dbxp"
-gh release download v0.1.0 -p "$pkg" -p SHA256SUMS
+pkg="io.github.amayakite.proxy-hub-0.2.0-linux-$arch.dbxp"
+gh release download v0.2.0 -p "$pkg" -p SHA256SUMS
 hash=$(awk -v file="$pkg" '$2 == file {print $1}' SHA256SUMS)
 python3 scripts/lab.py up "$pkg" --sha256 "$hash"
 ```
@@ -26,11 +26,14 @@ python3 scripts/lab.py up "$pkg" --sha256 "$hash"
 
 ### 交互体验
 
+如果这台 Docker 主机已安装 Chrome、Node.js 22+ 和项目依赖，可以在实验室运行时执行 `npm run test:lab-web`。脚本使用实验室的回环端口与临时账号，在独立中文浏览器中检查右键入口、相同主机的多条线路、双跳重排、接入指南、新连接快捷入口和明暗主题切换。适用于 DBX Web v0.6.79-beta.20261209.1 的界面。没有 Chrome 时按以下步骤手动测试。
+
 1. 打开 `http://127.0.0.1:18424`。远程主机需要将自己的本地端口转发到服务器的 `127.0.0.1:18424`。只在受信任的终端查看 `runtime/login.env` 内的 `DBX_PASSWORD`，请勿分享整个文件。
-2. 打开插件中心里的 **Proxy Hub → 项目线路**。分别找到 `HY2` 和 `CHAIN`，点击 **测试目标**，应收到 MySQL 握手。
-3. 在 DBX 打开 `Fixture HY2` 和 `Fixture CHAIN`，执行 `SELECT 726400 + 13 AS route_probe`。应显示 `726413`。`CHAIN` 会经过两台独立的 SOCKS5 代理。第一台只能连接第二台代理。
-4. 可以在另一个临时线路里练习调换顺序、输入重复端口、切换节点或停用。复测脚本要求保留原始的 12 条线路，记得删除练习线路并恢复改动。
-5. 关闭测试工作台后运行以下命令。请在运行命令期间让工作台保持关闭。
+2. 右键 **Fixture HY2**，点 **配置代理…**。工作台应预选对应地址和 `HY2` 线路。点 **测试线路**，应收到 MySQL 握手。换成 **Fixture CHAIN**，确认显示两个按顺序排列的节点。在「复制并调整」里试着重新排序后取消，检查原线路未变。
+3. 点击 DBX 插件快捷栏的 **为新连接配置代理**，填写 `sales.example.test:3306`，点 **沿用其他连接或地址的线路**，选择 **Fixture CHAIN**。预期出现双跳草稿，目标仍是新填的地址。可以添加已有节点或直接新建代理。切换 DBX 明暗主题，草稿应保留。取消编辑即可退出。
+4. 在 DBX 打开 `Fixture HY2` 和 `Fixture CHAIN`，执行 `SELECT 726400 + 13 AS route_probe`。应显示 `726413`。`CHAIN` 会经过两台独立的 SOCKS5 代理。第一台只能连接第二台代理。
+5. 可以在另一个临时线路里练习调换顺序、输入重复端口、切换节点或停用。复测脚本要求保留原始的 12 条线路，记得删除练习线路并恢复改动。
+6. 关闭测试工作台后运行以下命令。请在运行命令期间让工作台保持关闭。
 
 ```sh
 python3 scripts/lab.py check
@@ -68,11 +71,14 @@ Linux x64 的验证环境使用 DBX Web 自报版本 0.4.150、官方 MCP 和 CL
 npm ci --ignore-scripts
 npm test
 npm run test:ui
+npm run test:connection
 (cd backend && go vet ./... && go test -race ./...)
 npm run package
 npm run store
 ```
 
-v0.1.0 发布构建使用 Go 1.26.12，关闭 CGO，并保留仓库中指向 DBX 官方 Go SDK 的相对模块路径。复现发布物时请核对工具链补丁版本，直接比较下载文件的 SHA-256。
+v0.2.0 发布构建使用 Go 1.26.12，关闭 CGO，并保留仓库中指向 DBX 官方 Go SDK 的相对模块路径。复现发布物时请核对工具链补丁版本，直接比较下载文件的 SHA-256。
+
+使用 Chrome 和 PATH 中的 sing-box 运行 `test:connection`，可验证连接摘要、名称匹配、快捷选择、草稿、实时主题、导入、顺序、精确目标和回环握手。开发宿主没有完整侧边栏，因此使用虚构摘要。另可使用支持直接运行 TypeScript 的 Node.js，将 `DBX_SOURCE_DIR` 设为 DBX 源码根目录，验证上游菜单处理函数。
 
 安装 Chrome 后，`test:ui` 会启动 DBX 官方开发宿主，使用全新临时数据目录测试真实工作台。PATH 中有 sing-box 时还会启用真实监听检查。Go 测试覆盖导入、订阅刷新冲突、配置加密与篡改、目标限制、内核检查、端口冲突回滚及异常恢复。开发测试只用虚构参数。尚未验证所有操作系统上的真实 DBX 桌面安装或每一组协议参数。

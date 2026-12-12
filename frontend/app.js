@@ -9,7 +9,7 @@ const esc = (v) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 let data = { state: { revision: 0, nodes: [], routes: [], feeds: [] }, status: {} };
-let tab = 'routes',
+let tab = 'connect',
   action,
   timer,
   busy = false,
@@ -85,6 +85,8 @@ function check(key, label, value) {
   );
 }
 const messages = [
+  [/shortcut changed/i, '记录已变动，请刷新后再试。'],
+  [/choose an allowed route target/i, '请核对连接名称、类型和允许的地址，连接名称最长 160 字节。'],
   [/configuration changed/i, '配置已被更新，请关闭编辑框，刷新后重试。'],
   [/re-enter/i, '更改代理地址、身份或传输方式后，请重新输入相关凭据。'],
   [/missing, repeated or referenced/i, '节点缺失、重复或仍被线路使用。请先检查关联线路。'],
@@ -121,7 +123,9 @@ function markOffline(e) {
 }
 async function invoke(method, params = {}) {
   const input = { revision: data.state.revision, ...params };
-  const payload = ['node', 'import', 'feed'].includes(method) ? { credentials: input } : input;
+  const payload = ['node', 'import', 'feed', 'shortcut', 'forget'].includes(method)
+    ? { credentials: input }
+    : input;
   return api.invoke('hub/' + method, payload, { timeoutMs: 60000 });
 }
 function normalize(resp) {
@@ -150,12 +154,15 @@ async function mutate(method, params) {
       : t('已保存', 'Saved'),
   );
 }
+/* CONNECTION-FLOW */
 function render() {
   const s = data.state;
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
   $('lang').textContent = zh ? 'EN' : '中文';
   $('guide').textContent = t('接入指南', 'Setup');
   $('refresh').title = t('刷新状态', 'Refresh status');
+  $('refresh').setAttribute('aria-label', $('refresh').title);
+  $('cancel').setAttribute('aria-label', t('关闭', 'Close'));
   $('mode').textContent =
     (data.mode === 'companion'
       ? t('常驻服务 · 关闭工作台后仍可用', 'Companion · always on')
@@ -167,25 +174,35 @@ function render() {
     '未找到 sing-box。请在 DBX 主机安装内核，或按接入指南启动常驻服务。可以先导入节点和保存停用的线路。',
     'sing-box not found. Install the engine on the DBX host or start the companion. You can save nodes and disabled routes now.',
   );
-  $('tabs').innerHTML = [
-    ['routes', t('项目线路', 'Routes')],
-    ['nodes', t('代理节点', 'Nodes')],
-    ['feeds', t('订阅', 'Subscriptions')],
-  ]
-    .map(
-      ([key, label]) =>
-        '<button data-tab="' +
-        key +
-        '" aria-current="' +
-        (key === tab) +
-        '">' +
-        label +
-        '<span>' +
-        s[key].length +
-        '</span></button>',
-    )
-    .join('');
+  $('tabs').innerHTML =
+    '<button data-tab="connect" aria-current="' +
+    (tab === 'connect') +
+    '">' +
+    t('配置连接代理', 'Connect via proxy') +
+    '</button>' +
+    [
+      ['routes', t('项目线路', 'Routes')],
+      ['nodes', t('代理节点', 'Nodes')],
+      ['feeds', t('订阅', 'Subscriptions')],
+    ]
+      .map(
+        ([key, label]) =>
+          '<button data-tab="' +
+          key +
+          '" aria-current="' +
+          (key === tab) +
+          '">' +
+          label +
+          '<span>' +
+          s[key].length +
+          '</span></button>',
+      )
+      .join('');
   const main = $('content');
+  if (tab === 'connect') {
+    drawConnection(main);
+    return;
+  }
   if (tab === 'routes') {
     main.innerHTML =
       '<div class="line"><h2>' +
@@ -292,8 +309,7 @@ function drawNodes() {
           btn('use', t('创建线路', 'Route'), n.id) +
           (n.source
             ? ''
-            : btn('node', t('编辑', 'Edit'), n.id) +
-              btn('deleteNode', t('删除', 'Delete'), n.id, 'danger')) +
+            : btn('node', t('编辑', 'Edit'), n.id) + btn('deleteNode', t('删除', 'Delete'), n.id, 'danger')) +
           '</div></div>',
       )
       .join('') || '<div class="empty">' + t('暂无匹配的节点', 'No matching nodes') + '</div>';
@@ -356,9 +372,12 @@ function show(title, html, submit, cta = t('保存', 'Save')) {
 function guide(r) {
   show(
     t('接入 DBX', 'DBX setup'),
-    '<ol><li>' +
+    (r
+      ? '<p><strong>' + esc(r.name) + '</strong> · SOCKS5 · <code>127.0.0.1:' + r.port + '</code></p>'
+      : '') +
+      '<ol><li>' +
       t(
-        '在「设置 → 隧道」新增共享代理，类型选 SOCKS5。',
+        '已有档案可直接复用。需要新档案时，在「设置 → 隧道维护」新增代理，类型选 SOCKS5。',
         'In Settings → Tunnels create a shared SOCKS5 proxy.',
       ) +
       '</li><li>' +
@@ -371,7 +390,7 @@ function guide(r) {
       t('，用户名和密码留空。', 'with no username or password.') +
       '</li><li>' +
       t(
-        '编辑数据库连接，在「隧道/代理」中引用刚才的共享代理。数据库主机和端口应与线路允许的目标完全相同。',
+        '在新建或编辑连接的「隧道/代理」中添加「代理」层，选择对应的「隧道档案」。也可以选「自定义（仅此连接）」并填写上面的 SOCKS5 地址。数据库主机和端口需与允许目标一致。',
         'Edit your database connection, select the profile under Tunnel/Proxy, and use the exact allowed target.',
       ) +
       '</li><li>' +
@@ -387,7 +406,7 @@ function guide(r) {
       '</p>',
   );
 }
-function nodeForm(n = {}) {
+function nodeForm(n = {}, onAdded) {
   const kind = n.kind || 'socks';
   show(
     n.id ? t('编辑节点', 'Edit node') : t('添加节点', 'New node'),
@@ -399,13 +418,7 @@ function nodeForm(n = {}) {
         .map(([k, l]) => option(k, l, kind))
         .join('') +
       '</select></label><div class="two">' +
-      field(
-        'host',
-        t('代理主机', 'Proxy host'),
-        n.host,
-        'text',
-        'required placeholder="proxy.example.org"',
-      ) +
+      field('host', t('代理主机', 'Proxy host'), n.host, 'text', 'required placeholder="proxy.example.org"') +
       field('port', t('端口', 'Port'), n.port || 1080, 'number', 'required min="1" max="65535"') +
       '</div><div id="protocol"></div>',
     async (fd) => {
@@ -416,9 +429,11 @@ function nodeForm(n = {}) {
       delete node.clearSecret;
       delete node.clearObfs;
       await mutate('node', { node, clearSecret: fd.has('clearSecret'), clearObfs: fd.has('clearObfs') });
-      tab = 'nodes';
+      if (onAdded) onAdded(data.state.nodes.at(-1));
+      else tab = 'nodes';
       render();
     },
+    onAdded ? t('保存节点并加入草稿', 'Save node and add to draft') : t('保存', 'Save'),
   );
   const choice = $('editor').elements.kind;
   function custom() {
@@ -560,7 +575,7 @@ function routeForm(r = {}, initial) {
   $('fields').querySelector('[data-cmd=plus]').onclick = () => addHop();
   (r.chain || [initial]).forEach(addHop);
 }
-function importForm() {
+function importForm(onImported) {
   show(
     t('导入节点', 'Import nodes'),
     '<label>' +
@@ -572,11 +587,13 @@ function importForm() {
       ) +
       '</p>',
     async (fd) => {
+      const prior = new Set(data.state.nodes.map((n) => n.id));
       await mutate('import', { text: fd.get('text') });
-      tab = 'nodes';
+      if (onImported) onImported(data.state.nodes.filter((n) => !prior.has(n.id)));
+      else tab = 'nodes';
       render();
     },
-    t('导入', 'Import'),
+    onImported ? t('保存导入的代理', 'Save imported proxies') : t('导入', 'Import'),
   );
 }
 function feedForm(f = {}) {
@@ -614,7 +631,7 @@ function feedForm(f = {}) {
 }
 $('tabs').onclick = (e) => {
   const item = e.target.closest('[data-tab]');
-  if (item) {
+  if (item && !busy) {
     tab = item.dataset.tab;
     render();
   }
@@ -632,6 +649,10 @@ $('content').onclick = async (e) => {
   try {
     busy = true;
     b.disabled = true;
+    if (cmd?.startsWith('link-')) {
+      await connectAction(cmd, id);
+      return;
+    }
     switch (cmd) {
       case 'node':
         nodeForm(n);
@@ -721,7 +742,14 @@ $('content').onclick = async (e) => {
     if (cmd === 'refresh') b.textContent = t('立即更新', 'Sync');
   }
 };
+$('content').oninput = (e) => {
+  if (tab === 'connect') onConnectionInput(e.target);
+};
 $('content').onchange = (e) => {
+  if (tab === 'connect') {
+    onConnectionChange(e.target);
+    return;
+  }
   e.target.closest('article')?.querySelector('.result')?.replaceChildren();
 };
 // Older DBX frames allow scripts but suppress the native submit event.
@@ -762,12 +790,24 @@ $('cancel').onclick = $('back').onclick = () => {
 $('modal').oncancel = (e) => {
   if (busy) e.preventDefault();
 };
-$('guide').onclick = () => guide();
+$('guide').onclick = () => {
+  const route = tab === 'connect' && routeById($('link-route')?.value);
+  guide(route && route.targets.includes(connectionDraft.target) ? route : undefined);
+};
 $('lang').onclick = () => {
   zh = !zh;
   render();
 };
-$('refresh').onclick = reload;
+$('refresh').onclick = async () => {
+  if (!busy) {
+    busy = true;
+    try {
+      await reload();
+    } finally {
+      busy = false;
+    }
+  }
+};
 (async () => {
   if (!api) {
     $('warning').hidden = false;
@@ -775,20 +815,31 @@ $('refresh').onclick = reload;
     return;
   }
   await api.ready;
+  enterConnection(api.context);
+  api.onContext?.((ctx) => {
+    if (enterConnection(ctx)) render();
+  });
   zh = !api.locale || api.locale.toLowerCase().startsWith('zh');
   await reload();
+  function refreshable() {
+    return (
+      !busy &&
+      !$('modal').open &&
+      (tab === 'routes' ||
+        (tab === 'connect' && !connectionDraft?.editing && !$('link')?.contains(document.activeElement)))
+    );
+  }
   setInterval(async () => {
-    if (!busy && !document.hidden && !$('modal').open && tab === 'routes') {
+    if (!document.hidden && refreshable()) {
       try {
         const v = await invoke('list');
         if (
-          !busy &&
-          !$('modal').open &&
-          tab === 'routes' &&
+          refreshable() &&
           (offline ||
             v.state.revision !== data.state.revision ||
             JSON.stringify(v.status) !== JSON.stringify(data.status))
         ) {
+          if (tab === 'connect') linkNotice('');
           normalize(v);
           render();
         }

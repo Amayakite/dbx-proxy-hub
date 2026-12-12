@@ -12,17 +12,18 @@
     <main>
       <header>
         <div class="brand">
-          <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true">
-            <rect width="48" height="48" rx="13" fill="#087869" />
-            <path
-              d="M10 24h7c7 0 6-12 14-12h6M17 24c7 0 6 12 14 12h6"
-              fill="none"
-              stroke="white"
-              stroke-width="3.5"
-            />
-            <circle cx="10" cy="24" r="4" fill="white" />
-            <circle cx="36" cy="12" r="4.5" fill="#adf8d2" />
-            <circle cx="36" cy="36" r="4.5" fill="#adf8d2" />
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 12h3c3 0 3-7 6-7h2M9 12c3 0 3 7 6 7h2" />
+            <circle cx="4" cy="12" r="2" />
+            <circle cx="19" cy="5" r="2" />
+            <circle cx="19" cy="19" r="2" />
           </svg>
           <div>
             <h1>Proxy Hub</h1>
@@ -30,8 +31,13 @@
           </div>
         </div>
         <div class="actions">
-          <button id="lang">EN</button><button id="refresh" aria-label="Refresh">↻</button
-          ><button id="guide">?</button>
+          <button id="lang">EN</button>
+          <button id="refresh" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10a8.3 8.3 0 0 0-14-4L3 9m0-5v5h5M4 14a8.3 8.3 0 0 0 14 4l3-3m0 5v-5h-5" />
+            </svg>
+          </button>
+          <button id="guide">?</button>
         </div>
       </header>
       <div id="warning" hidden></div>
@@ -42,7 +48,9 @@
       <form id="editor">
         <div class="line">
           <h2 id="title"></h2>
-          <button type="button" id="cancel" aria-label="Close">✕</button>
+          <button type="button" id="cancel" class="quiet" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
         <div id="fields"></div>
         <p id="err" role="alert"></p>

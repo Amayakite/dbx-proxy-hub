@@ -38,7 +38,9 @@ jobs:
           go vet ./...
           go test -race -count=1 ./...
       - name: Test the DBX dev host with Chrome
-        run: npm run test:ui
+        run: |
+          npm run test:ui
+          npm run test:connection
       - name: Check Python helpers and package all targets
         run: |
           python3 -m py_compile scripts/*.py

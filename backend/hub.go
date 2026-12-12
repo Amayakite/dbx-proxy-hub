@@ -18,15 +18,16 @@ type Hub struct {
 	quit  chan struct{}
 }
 type Request struct {
-	Revision    uint64 `json:"revision"`
-	ID          string `json:"id"`
-	Target      string `json:"target"`
-	Node        Node   `json:"node"`
-	Route       Route  `json:"route"`
-	Feed        Feed   `json:"feed"`
-	Text        string `json:"text"`
-	ClearSecret bool   `json:"clearSecret"`
-	ClearObfs   bool   `json:"clearObfs"`
+	Revision    uint64   `json:"revision"`
+	ID          string   `json:"id"`
+	Target      string   `json:"target"`
+	Node        Node     `json:"node"`
+	Route       Route    `json:"route"`
+	Feed        Feed     `json:"feed"`
+	Shortcut    Shortcut `json:"shortcut"`
+	Text        string   `json:"text"`
+	ClearSecret bool     `json:"clearSecret"`
+	ClearObfs   bool     `json:"clearObfs"`
 }
 
 func newHub(dir, bin, mode string) (*Hub, error) {
@@ -105,6 +106,7 @@ func (h *Hub) watch() {
 func clone(s State) State {
 	s.Nodes = slices.Clone(s.Nodes)
 	s.Feeds = slices.Clone(s.Feeds)
+	s.Shortcuts = slices.Clone(s.Shortcuts)
 	s.Routes = slices.Clone(s.Routes)
 	for i, r := range s.Routes {
 		s.Routes[i].Chain = slices.Clone(r.Chain)
@@ -243,6 +245,10 @@ func (h *Hub) action(method string, q Request) (any, error) {
 		}
 		skipped = count
 		s.Nodes = append(s.Nodes, nodes...)
+	case "hub/shortcut", "hub/forget":
+		if err := s.changeShortcut(q.Shortcut, method == "hub/forget"); err != nil {
+			return nil, err
+		}
 	case "hub/route":
 		r := q.Route
 		r.Name = strings.TrimSpace(r.Name)
@@ -256,11 +262,13 @@ func (h *Hub) action(method string, q Request) (any, error) {
 			}
 			s.Routes[i] = r
 		}
+		s.pruneShortcuts()
 	case "hub/deleteRoute":
 		if !slices.ContainsFunc(s.Routes, func(x Route) bool { return x.ID == q.ID }) {
 			return nil, errors.New("route not found")
 		}
 		s.Routes = slices.DeleteFunc(s.Routes, func(x Route) bool { return x.ID == q.ID })
+		s.pruneShortcuts()
 	case "hub/deleteNode":
 		if n, ok := s.node(q.ID); !ok || n.Source != "" {
 			return nil, errors.New("manual node not found")

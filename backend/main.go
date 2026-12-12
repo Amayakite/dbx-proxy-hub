@@ -61,7 +61,7 @@ func (b *bridge) Handle(_ sdk.RequestContext, method string, params json.RawMess
 	}
 	// The DBX dev host masks credentials in its RPC traces. Include entire
 	// payloads for operations that can contain URLs, imported text or keys.
-	if method == "hub/node" || method == "hub/import" || method == "hub/feed" {
+	if method == "hub/node" || method == "hub/import" || method == "hub/feed" || method == "hub/shortcut" || method == "hub/forget" {
 		var input struct {
 			Credentials json.RawMessage `json:"credentials"`
 		}

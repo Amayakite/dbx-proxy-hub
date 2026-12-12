@@ -97,7 +97,7 @@ class Lab:
     def rpc(self, method, **params):
         if method != "list":
             params["revision"] = self.rpc("list")["state"]["revision"]
-        if method in ("node", "import", "feed"):
+        if method in ("node", "import", "feed", "shortcut", "forget"):
             params = {"credentials": params}
         return self.api(
             "plugins/invoke", dict(pluginId=PID, method="hub/" + method, params=params, timeoutMs=50000)
@@ -201,6 +201,17 @@ class Lab:
                 raise RuntimeError("DBX fixture login failed for " + config["name"])
             print("DBX login OK ·", config["name"], flush=True)
         self.api("connection/save", dict(configs=configs))
+        by_name = {r["name"]: r for r in self.rpc("list")["state"]["routes"]}
+        for name in NAMES:
+            self.rpc(
+                "shortcut",
+                shortcut=dict(
+                    name="Fixture " + name, driver="mysql", routeId=by_name[name]["id"], target=target(name)
+                ),
+            )
+        if len(self.rpc("list")["state"].get("shortcuts", [])) != len(NAMES):
+            raise RuntimeError("Fixture shortcuts missing")
+        print("All connection shortcuts saved", flush=True)
 
     def probes(self):
         state = self.rpc("list")

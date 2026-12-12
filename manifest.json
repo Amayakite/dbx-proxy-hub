@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.amayakite.proxy-hub",
   "name": "Proxy Hub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "amayakite",
   "description": "Manage project routes, import proxy subscriptions and check database reachability through sing-box.",
   "icon": "assets/plugin.svg",
@@ -25,6 +25,45 @@
   },
   "contributions": [
     {
+      "type": "context-menu",
+      "id": "io.github.amayakite.proxy-hub.configure",
+      "menu": "connection",
+      "label": "Configure proxy…",
+      "action": {
+        "type": "open-workbench",
+        "workbench": "io.github.amayakite.proxy-hub.main"
+      }
+    },
+    {
+      "type": "command",
+      "id": "io.github.amayakite.proxy-hub.prepare",
+      "label": "Prepare connection proxy",
+      "icon": "assets/plugin.svg",
+      "action": {
+        "type": "open-workbench",
+        "workbench": "io.github.amayakite.proxy-hub.main"
+      }
+    },
+    {
+      "type": "menus",
+      "id": "io.github.amayakite.proxy-hub.shortcuts",
+      "items": [
+        {
+          "location": "appToolbar",
+          "command": "io.github.amayakite.proxy-hub.prepare",
+          "group": "navigation",
+          "order": 100,
+          "default_visible": true
+        },
+        {
+          "location": "commandPalette",
+          "command": "io.github.amayakite.proxy-hub.prepare",
+          "group": "primary",
+          "order": 100
+        }
+      ]
+    },
+    {
       "type": "workbench",
       "id": "io.github.amayakite.proxy-hub.main",
       "label": "Proxy Hub",
@@ -37,6 +76,8 @@
       "name": "Proxy Hub · 代理管理",
       "description": "管理项目代理、导入订阅，通过 sing-box 测试数据库连通性。",
       "contributions": {
+        "io.github.amayakite.proxy-hub.configure": { "label": "配置代理…" },
+        "io.github.amayakite.proxy-hub.prepare": { "label": "为新连接配置代理" },
         "io.github.amayakite.proxy-hub.main": {
           "label": "代理管理",
           "description": "为数据库项目管理代理线路。"

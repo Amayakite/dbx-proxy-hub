@@ -59,6 +59,7 @@ try {
   };
   await el('#tabs button').first().waitFor();
   if ((await el('#lang').textContent()) !== 'EN') await click('#lang');
+  await click('[data-tab=routes]');
   assert.equal(await el('.panel').count(), 0, 'expected an isolated vault');
   const engine = !(await el('#warning').isVisible());
   await cmd('import');

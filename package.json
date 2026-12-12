@@ -1,6 +1,6 @@
 {
   "name": "dbx-proxy-hub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -11,6 +11,8 @@
     "package": "python3 scripts/cross-package.py",
     "package:official": "npm run build && dbx-plugin package .",
     "store": "python3 scripts/store.py",
+    "test:connection": "npm run build && node scripts/connection-smoke.mjs",
+    "test:lab-web": "node scripts/lab-web.mjs",
     "test:ui": "npm run build && node scripts/ui-smoke.mjs",
     "dev": "npm run build && node scripts/dev.mjs"
   },

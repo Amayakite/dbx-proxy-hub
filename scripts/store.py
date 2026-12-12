@@ -103,7 +103,7 @@ def build():
         tags=["proxy", "database", "network", "mcp"],
         icon=repo.replace("github.com", "raw.githubusercontent.com") + "/" + tag + "/assets/plugin.svg",
         localizations={"zh-CN": {"name": zh["name"], "description": zh["description"]}},
-        releaseNotes="Initial workbench, proxy routes, subscription import and optional persistent companion.",
+        releaseNotes="Connection menu, reusable proxy chains, target shortcuts and live DBX theme support.",
         targets=targets,
     )
     publisher = dict(id=identity["publisher"], name="Amayakite", status="unverified")

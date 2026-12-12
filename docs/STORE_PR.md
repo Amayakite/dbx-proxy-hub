@@ -1,20 +1,20 @@
 ## Plugin submission
 
 - Plugin ID — `io.github.amayakite.proxy-hub`
-- Version — `0.1.0`
+- Version — `0.2.0`
 - Publisher ID — `amayakite`
 
 ## Source repository and tag
 
-[Amayakite/dbx-proxy-hub at v0.1.0](https://github.com/Amayakite/dbx-proxy-hub/tree/v0.1.0) · [Unsigned release candidates](https://github.com/Amayakite/dbx-proxy-hub/releases/tag/v0.1.0)
+[Amayakite/dbx-proxy-hub at v0.2.0](https://github.com/Amayakite/dbx-proxy-hub/tree/v0.2.0) · [Unsigned release candidates](https://github.com/Amayakite/dbx-proxy-hub/releases/tag/v0.2.0)
 
 ## Capabilities and user workflow
 
-Proxy Hub contributes a bilingual workbench. Users add upstream proxy nodes, import supported share links or Clash subscriptions, and build ordered routes with exact database target lists. Each enabled route provides a loopback SOCKS5 listener. The user explicitly binds that listener through a DBX shared proxy profile. Existing database drivers and MCP policy stay in DBX.
+Proxy Hub contributes a connection context menu action and a bilingual workbench styled with the host theme. Users add upstream proxy nodes, import supported share links or Clash subscriptions, and build ordered routes with exact database target lists. Each enabled route provides a loopback SOCKS5 listener. The user explicitly binds that listener through a shared profile or a connection-specific proxy. Existing database drivers and MCP policy stay in DBX.
 
 ## Permissions, data access, and network access
 
-The manifest requests no DBX permissions and registers no MCP tools. The plugin does not enumerate existing database profiles, read database login credentials, or issue SQL. Its optional reachability probe opens a SOCKS connection and looks for a MySQL greeting without sending database credentials.
+The manifest requests no DBX permissions and registers no MCP tools. The host provides a non-secret context for the selected connection. Optional shortcuts store only its name and driver with an existing route and allowed destination, never the DBX connection ID. The plugin does not enumerate existing database profiles, read database login credentials, or issue SQL. Its optional reachability probe opens a SOCKS connection and looks for a MySQL greeting without sending database credentials.
 
 The native process manages proxy credentials, node and target metadata and subscription URLs supplied in the workbench. It stores an AES-256-GCM vault and its separate key in the private plugin-data directory. Anyone with access to both files can decrypt the settings. It may fetch public HTTPS subscription URLs at the user's request or on their configured schedule. The external engine connects to configured proxies and forwards TCP traffic to listed database destinations. There is no telemetry or runtime binary downloader.
 
@@ -26,7 +26,7 @@ In optional Linux Docker companion mode, the same executable runs with `serve` i
 
 ## Verification
 
-The [test guide](https://github.com/Amayakite/dbx-proxy-hub/blob/v0.1.0/docs/TESTING.md) covers the official DBX dev host and an isolated Linux x64 Web deployment with disposable MariaDB fixtures. Twelve routes were checked using DBX logins, native HTTP MCP, stdio MCP and DBX CLI. The deployment was tested after a restart. Other desktop targets are cross-built.
+The [test guide](https://github.com/Amayakite/dbx-proxy-hub/blob/v0.2.0/docs/TESTING.md) covers the official DBX dev host and an isolated Linux x64 Web deployment with disposable MariaDB fixtures. Twelve routes were checked using DBX logins, native HTTP MCP, stdio MCP and DBX CLI. The deployment was tested after a restart. Other desktop targets are cross-built.
 
 ## License
 

@@ -15,7 +15,7 @@ import (
 )
 
 const pluginID = "io.github.amayakite.proxy-hub"
-const version = "0.1.0"
+const version = "0.2.0"
 
 type M = map[string]any
 type Node struct {
@@ -53,11 +53,21 @@ type Feed struct {
 	Updated time.Time `json:"updated"`
 	Error   string    `json:"error,omitempty"`
 }
+
+// A shortcut remembers a user's suggestion, never a DBX connection ID or a login.
+// It must point at an existing (route, target) pair. It cannot add destinations.
+type Shortcut struct {
+	Name    string `json:"name"`
+	Driver  string `json:"driver"`
+	RouteID string `json:"routeId"`
+	Target  string `json:"target"`
+}
 type State struct {
-	Revision uint64  `json:"revision"`
-	Nodes    []Node  `json:"nodes"`
-	Routes   []Route `json:"routes"`
-	Feeds    []Feed  `json:"feeds"`
+	Revision  uint64     `json:"revision"`
+	Nodes     []Node     `json:"nodes"`
+	Routes    []Route    `json:"routes"`
+	Feeds     []Feed     `json:"feeds"`
+	Shortcuts []Shortcut `json:"shortcuts,omitempty"`
 }
 
 func uid() string {
@@ -227,7 +237,7 @@ func (s State) check() error {
 			}
 		}
 	}
-	return nil
+	return s.checkShortcuts()
 }
 func outbound(n Node, tag, prev string) M {
 	out := M{"type": n.Kind, "tag": tag, "server": n.Host, "server_port": n.Port}

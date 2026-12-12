@@ -4,7 +4,7 @@
 
 ## 直接使用已发布候选
 
-1. 打开 [v0.1.0 预发布](https://github.com/Amayakite/dbx-proxy-hub/releases/tag/v0.1.0)，核对 tag、五个未签名 `.dbxp` 的 SHA-256 和大小。下载 `store-pr.zip` 和 `SHA256SUMS`，验证压缩包。
+1. 打开 [v0.2.0 预发布](https://github.com/Amayakite/dbx-proxy-hub/releases/tag/v0.2.0)，核对 tag、五个未签名 `.dbxp` 的 SHA-256 和大小。下载 `store-pr.zip` 和 `SHA256SUMS`，验证压缩包。
 2. [Fork t8y2/dbx-store](https://github.com/t8y2/dbx-store/fork)，基于最新 `main` 新建分支。把压缩包内两个文件放到仓库根目录对应的路径。
    - `publishers/amayakite.json` 首次登记发布者，状态为 `unverified`。如果市场已有这个发布者，先核实归属，更新版本无需重复提交。
    - `candidates/io.github.amayakite.proxy-hub.json` 描述本次未签名候选。不要修改校验值来适配不同的构建。
@@ -19,8 +19,8 @@
 ```sh
 gh repo clone YOUR_GITHUB_LOGIN/dbx-store
 cd dbx-store
-git switch -c submit/proxy-hub-0.1.0
-gh release download v0.1.0 -R Amayakite/dbx-proxy-hub -p store-pr.zip -p SHA256SUMS -D ..
+git switch -c submit/proxy-hub-0.2.0
+gh release download v0.2.0 -R Amayakite/dbx-proxy-hub -p store-pr.zip -p SHA256SUMS -D ..
 (cd .. && grep '  store-pr.zip$' SHA256SUMS | shasum -a 256 -c -)
 unzip -n ../store-pr.zip
 node scripts/validate.mjs --plan-candidates
