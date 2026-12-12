@@ -1,0 +1,8 @@
+Proxy Hub
+Copyright 2026 Amayakite and contributors
+Apache License 2.0
+
+The native backend includes the DBX Go SDK from @dbx-app/plugin-cli 0.1.11
+(https://github.com/t8y2/dbx, Apache-2.0), the Go standard library and
+go.yaml.in/yaml/v3 3.0.4. Their licenses and applicable notices accompany
+this file. sing-box is a separate executable and is not included.

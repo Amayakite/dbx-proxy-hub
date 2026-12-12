@@ -1,0 +1,39 @@
+# DBX Web and the companion share a network namespace and a private socket.
+# Use a fresh DBX data directory for this example. The web port is loopback only.
+name: proxy-hub
+services:
+  companion:
+    image: ${DBX_IMAGE:-t8y2/dbx:latest}
+    entrypoint: ["/usr/local/bin/proxy-hub"]
+    command: ["serve"]
+    environment:
+      DBX_PLUGIN_DATA_DIR: /hub
+    volumes:
+      - ../runtime/hub:/hub
+      - ../runtime/proxy-hub:/usr/local/bin/proxy-hub:ro
+      - ../runtime/sing-box:/usr/local/bin/sing-box:ro
+    ports:
+      - "127.0.0.1:${WEB_PORT:-18424}:4224"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=16m,noexec,nosuid"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/proxy-hub", "ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+  web:
+    image: ${DBX_IMAGE:-t8y2/dbx:latest}
+    network_mode: service:companion
+    depends_on:
+      companion:
+        condition: service_healthy
+        restart: true
+    env_file: ../runtime/login.env
+    volumes:
+      - ../runtime/dbx:/app/data
+      - ../runtime/hub:/app/data/plugin-data/io.github.amayakite.proxy-hub
+    restart: unless-stopped

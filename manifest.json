@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "io.github.amayakite.proxy-hub",
+  "name": "Proxy Hub",
+  "version": "0.1.0",
+  "publisher": "amayakite",
+  "description": "Manage project routes, import proxy subscriptions and check database reachability through sing-box.",
+  "icon": "assets/plugin.svg",
+  "source": "https://github.com/Amayakite/dbx-proxy-hub",
+  "homepage": "https://github.com/Amayakite/dbx-proxy-hub",
+  "permissions": [],
+  "engines": {
+    "dbx": ">=0.5.68",
+    "host_api": "1"
+  },
+  "entrypoints": {
+    "backend": {
+      "executable": "bin/proxy-hub"
+    },
+    "ui": {
+      "root": "ui",
+      "entry": "ui/index.html"
+    }
+  },
+  "contributions": [
+    {
+      "type": "workbench",
+      "id": "io.github.amayakite.proxy-hub.main",
+      "label": "Proxy Hub",
+      "icon": "assets/plugin.svg",
+      "description": "Manage proxy routes for database projects."
+    }
+  ],
+  "localizations": {
+    "zh-CN": {
+      "name": "Proxy Hub · 代理管理",
+      "description": "管理项目代理、导入订阅，通过 sing-box 测试数据库连通性。",
+      "contributions": {
+        "io.github.amayakite.proxy-hub.main": {
+          "label": "代理管理",
+          "description": "为数据库项目管理代理线路。"
+        }
+      }
+    }
+  }
+}

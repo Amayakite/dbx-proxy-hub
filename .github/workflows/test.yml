@@ -1,0 +1,57 @@
+name: Test and package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend/go.sum
+      - run: npm ci --ignore-scripts
+      - name: Fetch the pinned engine for local listener tests
+        run: |
+          mkdir -m 700 runtime
+          PYTHONPATH=scripts python3 -c 'from prepare import get_engine; get_engine()'
+          echo "$PWD/runtime" >> "$GITHUB_PATH"
+      - name: Check backend and test the real engine
+        working-directory: backend
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Test the DBX dev host with Chrome
+        run: npm run test:ui
+      - name: Check Python helpers and package all targets
+        run: |
+          python3 -m py_compile scripts/*.py
+          npm run package
+          npm run store
+          cd dist
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-candidates
+          path: |
+            dist/*.dbxp
+            dist/release-candidates.json
+            dist/SHA256SUMS
+            dist/store-pr.zip
+          if-no-files-found: error
+          retention-days: 7

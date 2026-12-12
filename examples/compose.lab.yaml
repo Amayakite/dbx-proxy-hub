@@ -1,0 +1,63 @@
+# Additional services and restrictions for the disposable MariaDB lab.
+# Never apply this override to a regular deployment.
+services:
+  web:
+    restart: "no"
+    environment:
+      DBX_ALLOW_UNSIGNED_PLUGINS: "${LAB_INSTALL:-0}"
+    mem_limit: 384m
+    cpus: 0.7
+  companion:
+    restart: "no"
+    volumes:
+      - ../runtime/lab.pem:/etc/ssl/certs/ca-certificates.crt:ro
+    mem_limit: 480m
+    cpus: 0.8
+  gateway:
+    image: ${DBX_IMAGE:-t8y2/dbx:latest}
+    entrypoint: ["/usr/local/bin/sing-box"]
+    command: ["run", "-c", "/gateway.json"]
+    networks: [default, database]
+    volumes:
+      - ../runtime/sing-box:/usr/local/bin/sing-box:ro
+      - ../runtime/gateway.json:/gateway.json:ro
+      - ../runtime/lab.pem:/lab.pem:ro
+      - ../runtime/lab.key:/lab.key:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 160m
+    cpus: 0.4
+    depends_on:
+      db-fixture:
+        condition: service_healthy
+  first:
+    image: ${DBX_IMAGE:-t8y2/dbx:latest}
+    entrypoint: ["/usr/local/bin/sing-box"]
+    command: ["run", "-c", "/first.json"]
+    volumes:
+      - ../runtime/sing-box:/usr/local/bin/sing-box:ro
+      - ../runtime/first.json:/first.json:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    cpus: 0.2
+  db-fixture:
+    image: ${MARIADB_IMAGE:-mariadb:11.4}
+    env_file: ../runtime/db.env
+    command: ["--innodb-buffer-pool-size=32M", "--max-connections=48", "--performance-schema=off"]
+    tmpfs: ["/var/lib/mysql:size=240m"]
+    volumes:
+      - ../runtime/reader.sql:/docker-entrypoint-initdb.d/reader.sql:ro
+    networks: [database]
+    mem_limit: 320m
+    cpus: 0.6
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+networks:
+  database:
+    internal: true

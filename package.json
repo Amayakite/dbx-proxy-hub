@@ -1,0 +1,22 @@
+{
+  "name": "dbx-proxy-hub",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build-ui.mjs",
+    "test": "npm run build && cd backend && go test ./...",
+    "package": "python3 scripts/cross-package.py",
+    "package:official": "npm run build && dbx-plugin package .",
+    "store": "python3 scripts/store.py",
+    "test:ui": "npm run build && node scripts/ui-smoke.mjs",
+    "dev": "npm run build && node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "@dbx-app/plugin-cli": "0.1.11",
+    "playwright-core": "1.57.0",
+    "prettier": "3.7.4"
+  }
+}
